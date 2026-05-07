@@ -1,0 +1,13 @@
+train: ./Animal-Recognition-1/train_pipeline1/images
+val: ./Animal-Recognition-1/valid/images
+test: ./Animal-Recognition-1/test/images
+
+nc: 8
+names: ['Cat', 'Cow', 'Deer', 'Dog', 'Elephant', 'Giraffle', 'Pig', 'Sheep']
+
+roboflow:
+  workspace: youssefs-workspace-d4hqm
+  project: animal-recognition-2xjbx-h6qin
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/youssefs-workspace-d4hqm/animal-recognition-2xjbx-h6qin/dataset/1
