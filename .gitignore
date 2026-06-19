@@ -33,6 +33,16 @@ wheels/
 *.swo
 *~
 
+# Model weights — too large for git (556 MB)
+models/
+
+# MLflow tracking data
+mlruns/
+mlflow.db
+
+# Jupyter
+.ipynb_checkpoints/
+
 # OS
 .DS_Store
 Thumbs.db

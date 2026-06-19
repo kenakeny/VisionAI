@@ -1,0 +1,22 @@
+# FastAPI serving layer
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+python-multipart==0.0.12
+aiofiles==24.1.0
+pydantic==2.9.2
+pydantic-settings==2.6.1
+slowapi==0.1.9
+
+# ML / vision — CPU-only torch (no CUDA needed for serving; saves ~1.5 GB in Docker)
+torch==2.4.1+cpu
+torchvision==0.19.1+cpu
+ultralytics==8.3.40
+opencv-python-headless==4.10.0.84
+Pillow==10.4.0
+numpy==1.26.4
+
+# Experiment tracking
+mlflow==2.17.2
+
+# Streamlit (existing app)
+streamlit>=1.35.0
