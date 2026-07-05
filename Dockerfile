@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Install Python deps first — this layer is cached until requirements.txt changes
+# Install Python deps first — this layer is cached until requirements-api.txt changes
 COPY requirements-api.txt .
 # PyTorch CPU-only build lives on a separate index
 RUN pip install --no-cache-dir \
@@ -22,9 +22,8 @@ RUN pip install --no-cache-dir \
 # Copy application code (models are NOT included — mounted via docker-compose volume)
 COPY api/ ./api/
 COPY static/ ./static/
-COPY app.py .
-COPY stats/ ./stats/
+COPY main.py .
 
 EXPOSE 8000
 
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
