@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     # Paths — overridable via env for Docker volume-mounted deployments
     models_dir: Path = Path("models")
-    det_speed_model: str = "DetA2.pt"
+    det_speed_model: str = "DetB1.pt"
     det_accuracy_model: str = "DetA1.pt"
     cls_speed_model: str = "ClassB1.pt"
     cls_accuracy_model: str = "vgg11.pt"
@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     # YOLO inference defaults
     yolo_conf: float = 0.25
     yolo_iou: float = 0.45
+    device: str = "cpu"
 
     # Rate limiting (requests per minute per IP)
     rate_limit_per_minute: int = 30
