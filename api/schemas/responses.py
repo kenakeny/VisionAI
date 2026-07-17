@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class BoundingBox(BaseModel):
@@ -57,6 +57,23 @@ class SegmentationResponse(BaseModel):
     annotated_image_b64: str
 
 
+Prediction = Annotated[
+    DetectionResponse | ClassificationResponse | SegmentationResponse,
+    Field(discriminator="task"),
+]
+
+
+class BatchPrediction(BaseModel):
+    filename: str
+    prediction: Prediction
+
+
+class BatchResponse(BaseModel):
+    inference_ms: float
+    results: list[BatchPrediction]
+
+
 class HealthResponse(BaseModel):
     status: str
     models_loaded: bool
+    models_unavailable: list[str] = Field(default_factory=list)
