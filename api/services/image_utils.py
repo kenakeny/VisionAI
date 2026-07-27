@@ -1,19 +1,32 @@
 import base64
-import base64
 import io
 
 import cv2
 import numpy as np
-from PIL import Image as PILImage
+from PIL import Image as PILImage, ImageOps
+
+IMAGE_FORMATS = {
+    "image/jpeg": "JPEG",
+    "image/png": "PNG",
+    "image/webp": "WEBP",
+    "image/bmp": "BMP",
+}
+MAX_IMAGE_PIXELS = 4_000_000
 
 
-def decode_upload(file_bytes: bytes) -> PILImage.Image:
-    """Decode raw upload bytes to PIL RGB image. Raises ValueError on invalid data."""
+def decode_upload(stream: io.BytesIO, content_type: str) -> PILImage.Image:
+    """Decode a supported image after checking its format and pixel count."""
     try:
-        img = PILImage.open(io.BytesIO(file_bytes)).convert("RGB")
-        return img
-    except Exception as exc:
-        raise ValueError(f"Cannot decode image: {exc}") from exc
+        with PILImage.open(stream, formats=list(IMAGE_FORMATS.values())) as image:
+            if image.format != IMAGE_FORMATS[content_type]:
+                raise ValueError("Image contents do not match the declared file type.")
+            if image.width * image.height > MAX_IMAGE_PIXELS:
+                raise ValueError("Image exceeds the 4-megapixel limit.")
+            return ImageOps.exif_transpose(image).convert("RGB")
+    except PILImage.DecompressionBombError as exc:
+        raise ValueError("Image exceeds the 4-megapixel limit.") from exc
+    except (OSError, SyntaxError) as exc:
+        raise ValueError("Cannot decode the image.") from exc
 
 
 def pil_to_base64(image: PILImage.Image, fmt: str = "PNG") -> str:
@@ -24,10 +37,5 @@ def pil_to_base64(image: PILImage.Image, fmt: str = "PNG") -> str:
 
 
 def numpy_bgr_to_base64(arr: np.ndarray) -> str:
-    """
-    Encode a BGR numpy array to base64 PNG.
-    Converts BGR → RGB so the image renders correctly in browsers.
-    """
-    rgb = cv2.cvtColor(arr, cv2.COLOR_BGR2RGB)
-    pil_img = PILImage.fromarray(rgb)
-    return pil_to_base64(pil_img)
+    """Convert a BGR array to a base64-encoded RGB PNG."""
+    return pil_to_base64(PILImage.fromarray(cv2.cvtColor(arr, cv2.COLOR_BGR2RGB)))
