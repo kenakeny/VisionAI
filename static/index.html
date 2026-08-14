@@ -1,781 +1,113 @@
-<!DOCTYPE html>
-<html lang="en">
-
+<!doctype html>
+<html lang="en" data-type="software">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VisionAI</title>
-  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
-  <style>
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --border: #334155;
-      --muted: #475569;
-      --text: #e2e8f0;
-      --sub: #94a3b8;
-      --accent: #38bdf8;
-      --accent2: #818cf8;
-      --green: #34d399;
-      --red: #f87171;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
-
-    /* ── Header ── */
-    header {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      padding: 1rem 2rem;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface);
-    }
-
-    header img {
-      height: 36px;
-      border-radius: 6px;
-    }
-
-    header h1 {
-      font-size: 1.1rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-    }
-
-    header nav {
-      margin-left: auto;
-      display: flex;
-      gap: 0.75rem;
-    }
-
-    header nav a {
-      font-size: 0.8rem;
-      color: var(--sub);
-      text-decoration: none;
-      padding: 0.3rem 0.75rem;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      transition: color 0.15s, border-color 0.15s;
-    }
-
-    header nav a:hover {
-      color: var(--accent);
-      border-color: var(--accent);
-    }
-
-    /* ── Layout ── */
-    main {
-      display: grid;
-      grid-template-columns: 380px 1fr;
-      gap: 0;
-      height: calc(100vh - 61px);
-    }
-
-    /* ── Left panel ── */
-    .panel {
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 1.5rem;
-      gap: 1.25rem;
-      overflow-y: auto;
-    }
-
-    .section-label {
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--muted);
-      margin-bottom: 0.4rem;
-    }
-
-    /* Drop zone */
-    .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      padding: 2rem 1rem;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
-      position: relative;
-    }
-
-    .dropzone:hover,
-    .dropzone.drag {
-      border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.05);
-    }
-
-    .dropzone input[type=file] {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      cursor: pointer;
-      width: 100%;
-      height: 100%;
-    }
-
-    .dropzone-icon {
-      font-size: 2rem;
-      margin-bottom: 0.5rem;
-    }
-
-    .dropzone-text {
-      font-size: 0.85rem;
-      color: var(--sub);
-    }
-
-    .dropzone-text strong {
-      color: var(--accent);
-    }
-
-    .preview-wrap {
-      position: relative;
-      border-radius: 10px;
-      overflow: hidden;
-      display: none;
-    }
-
-    .preview-wrap img {
-      width: 100%;
-      display: block;
-      border-radius: 10px;
-    }
-
-    .preview-clear {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 6px;
-      padding: 0.2rem 0.5rem;
-      font-size: 0.75rem;
-      cursor: pointer;
-    }
-
-    /* Toggle groups */
-    .toggle-group {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .toggle-group button {
-      flex: 1;
-      padding: 0.55rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--sub);
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .toggle-group button.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--bg);
-    }
-
-    .toggle-group button:not(.active):hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    /* Sliders */
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .slider-row label {
-      font-size: 0.8rem;
-      color: var(--sub);
-      width: 90px;
-      flex-shrink: 0;
-    }
-
-    .slider-row input[type=range] {
-      flex: 1;
-      accent-color: var(--accent);
-    }
-
-    .slider-row span {
-      font-size: 0.82rem;
-      color: var(--accent);
-      width: 36px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .yolo-params {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-
-    .yolo-params.hidden {
-      display: none;
-    }
-
-    /* Run button */
-    #run-btn {
-      width: 100%;
-      padding: 0.75rem;
-      border-radius: 10px;
-      border: none;
-      background: var(--accent);
-      color: var(--bg);
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: opacity 0.15s;
-      letter-spacing: 0.3px;
-    }
-
-    #run-btn:hover {
-      opacity: 0.88;
-    }
-
-    #run-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    /* ── Right panel ── */
-    .results {
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-      padding: 1.5rem;
-      gap: 1.5rem;
-    }
-
-    .empty-state {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: var(--muted);
-      gap: 0.75rem;
-      text-align: center;
-    }
-
-    .empty-state .icon {
-      font-size: 3rem;
-      opacity: 0.4;
-    }
-
-    .empty-state p {
-      font-size: 0.9rem;
-    }
-
-    /* Result image */
-    .result-image-wrap {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    .result-image-wrap img {
-      max-width: 100%;
-      max-height: 70vh;
-      width: auto;
-      display: block;
-      margin: 0 auto;
-    }
-
-    /* Meta bar */
-    .meta-bar {
-      display: flex;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-
-    .meta-chip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 0.3rem 0.85rem;
-      font-size: 0.78rem;
-      color: var(--sub);
-    }
-
-    .meta-chip strong {
-      color: var(--text);
-    }
-
-    /* Detection table */
-    .det-table {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    .det-table-header {
-      display: grid;
-      padding: 0.6rem 1rem;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--muted);
-    }
-
-    .det-row {
-      display: grid;
-      padding: 0.6rem 1rem;
-      font-size: 0.85rem;
-      border-bottom: 1px solid var(--border);
-      align-items: center;
-    }
-
-    .det-row:last-child {
-      border-bottom: none;
-    }
-
-    .det-table[data-task=detect] .det-table-header,
-    .det-table[data-task=detect] .det-row {
-      grid-template-columns: 2fr 1fr 2fr;
-    }
-
-    .det-table[data-task=classify] .det-table-header,
-    .det-table[data-task=classify] .det-row {
-      grid-template-columns: 2fr 1fr;
-    }
-
-    .det-table[data-task=segment] .det-table-header,
-    .det-table[data-task=segment] .det-row {
-      grid-template-columns: 2fr 1fr 1fr;
-    }
-
-    .conf-bar-wrap {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .conf-bar {
-      flex: 1;
-      height: 6px;
-      background: var(--border);
-      border-radius: 99px;
-      overflow: hidden;
-    }
-
-    .conf-bar-fill {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 99px;
-    }
-
-    .conf-val {
-      font-size: 0.78rem;
-      color: var(--sub);
-      font-variant-numeric: tabular-nums;
-      min-width: 36px;
-      text-align: right;
-    }
-
-    .coords {
-      font-size: 0.73rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Error */
-    .error-box {
-      background: rgba(248, 113, 113, 0.1);
-      border: 1px solid var(--red);
-      border-radius: 10px;
-      padding: 1rem 1.25rem;
-      font-size: 0.85rem;
-      color: var(--red);
-    }
-
-    /* Spinner */
-    .spinner {
-      display: none;
-      width: 20px;
-      height: 20px;
-      border: 2px solid rgba(15, 23, 42, 0.3);
-      border-top-color: var(--bg);
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      margin: 0 auto;
-    }
-
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
-    }
-
-    #run-btn.loading .btn-label {
-      display: none;
-    }
-
-    #run-btn.loading .spinner {
-      display: block;
-    }
-
-    /* Top-1 highlight */
-    .top1-badge {
-      display: inline-block;
-      background: rgba(52, 211, 153, 0.15);
-      border: 1px solid var(--green);
-      color: var(--green);
-      border-radius: 6px;
-      padding: 0.1rem 0.45rem;
-      font-size: 0.7rem;
-      font-weight: 700;
-      margin-left: 0.4rem;
-      vertical-align: middle;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="Detect, classify, and segment animals in up to eight images at a time.">
+  <meta property="og:title" content="VisionAI Image Workbench">
+  <meta property="og:description" content="Detect, classify, and segment animals in up to eight images at a time.">
+  <meta name="theme-color" content="#f4f6f5">
+  <title>Image Workbench | VisionAI</title>
+  <link rel="icon" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/workbench.css">
+  <script type="module" src="/static/workbench.js"></script>
 </head>
-
 <body>
-
-  <header>
-    <img src="/static/Logo.png" alt="VisionAI" />
-    <h1>VisionAI</h1>
-    <nav>
-      <a href="/docs" target="_blank">Swagger</a>
-      <a href="/health" target="_blank">Health</a>
-    </nav>
+  <a class="skip-link" href="#workbench">Skip to workbench</a>
+  <header class="masthead">
+    <div class="wrap header-inner">
+      <a class="brand" href="/"><img width="34" height="34" src="/static/favicon.svg" alt="">VisionAI</a>
+      <nav aria-label="Developer resources">
+        <a href="/docs">API docs</a>
+        <a href="/health">Health</a>
+      </nav>
+    </div>
   </header>
 
-  <main>
-    <!-- ── Left: controls ── -->
-    <div class="panel">
-
-      <!-- Upload -->
-      <div>
-        <div class="section-label">Image</div>
-        <div class="dropzone" id="dropzone">
-          <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/bmp" />
-          <div class="dropzone-icon">🖼️</div>
-          <div class="dropzone-text"><strong>Click to upload</strong> or drag & drop<br />JPG · PNG · WEBP · BMP</div>
-        </div>
-        <div class="preview-wrap" id="preview-wrap">
-          <img id="preview-img" src="" alt="preview" />
-          <button class="preview-clear" id="preview-clear">✕ Clear</button>
-        </div>
-      </div>
-
-      <!-- Task -->
-      <div>
-        <div class="section-label">Task</div>
-        <div class="toggle-group" id="task-group">
-          <button class="active" data-val="detect">Detect</button>
-          <button data-val="classify">Classify</button>
-          <button data-val="segment">Segment</button>
-        </div>
-      </div>
-
-      <!-- Mode -->
-      <div>
-        <div class="section-label">Mode</div>
-        <div class="toggle-group" id="mode-group">
-          <button data-val="speed">Speed</button>
-          <button class="active" data-val="accuracy">Accuracy</button>
-        </div>
-      </div>
-
-      <!-- YOLO params -->
-      <div id="yolo-section">
-        <div class="section-label">Parameters</div>
-        <div class="yolo-params" id="yolo-params">
-          <div class="slider-row">
-            <label>Confidence</label>
-            <input type="range" id="conf-slider" min="1" max="99" value="25" />
-            <span id="conf-val">0.25</span>
-          </div>
-          <div class="slider-row">
-            <label>IoU</label>
-            <input type="range" id="iou-slider" min="10" max="90" value="45" />
-            <span id="iou-val">0.45</span>
-          </div>
-        </div>
-      </div>
-
-      <div style="flex:1"></div>
-
-      <!-- Run -->
-      <button id="run-btn" disabled>
-        <span class="btn-label">Run Inference</span>
-        <div class="spinner"></div>
-      </button>
-
+  <main id="workbench" class="wrap hero" data-enter>
+    <div class="intro">
+      <h1>Image Workbench</h1>
+      <p>Detect, classify, or segment animals in up to eight images at once.</p>
     </div>
+    <div class="workspace">
+      <aside class="controls" aria-label="Analysis controls">
+        <form id="analysis-form">
+          <fieldset id="controls">
+            <legend class="sr-only">Batch settings</legend>
+            <div class="section-title">
+              <h2>Image queue</h2>
+              <span id="queue-count" class="count">0 / 8</span>
+            </div>
+            <div id="dropzone">
+              <input type="file" id="images" multiple accept="image/jpeg,image/png,image/webp,image/bmp,.jpg,.jpeg,.png,.webp,.bmp" aria-describedby="upload-limits">
+              <label for="images"><strong>Choose images</strong><span>or drop them here</span></label>
+            </div>
+            <p id="upload-limits" class="hint">JPG, PNG, WEBP or BMP · 8 MiB and 4 MP per image</p>
+            <ul id="queue" aria-label="Queued images" hidden></ul>
+            <p id="upload-error" class="notice" role="alert" hidden></p>
 
-    <!-- ── Right: results ── -->
-    <div class="results" id="results">
-      <div class="empty-state" id="empty-state">
-        <div class="icon">🔭</div>
-        <p>Upload an image and hit <strong>Run Inference</strong></p>
-      </div>
+            <div class="settings">
+              <h2>Analysis settings</h2>
+              <label for="task">Task</label>
+              <select id="task" name="task" aria-describedby="task-hint">
+                <option value="detect">Detection</option>
+                <option value="classify">Classification</option>
+                <option value="segment">Segmentation</option>
+              </select>
+              <p id="task-hint" class="hint">Locate animals with bounding boxes.</p>
+              <div id="mode-field">
+                <label for="mode">Model mode</label>
+                <select id="mode" name="mode" aria-describedby="mode-hint">
+                  <option value="accuracy">Accuracy</option>
+                  <option value="speed">Speed</option>
+                </select>
+                <p id="mode-hint" class="hint" hidden></p>
+              </div>
+              <details id="thresholds">
+                <summary>Prediction thresholds</summary>
+                <div class="range-label"><label for="confidence">Confidence</label><output id="confidence-value" for="confidence">0.25</output></div>
+                <input type="range" id="confidence" name="confidence" min="0.01" max="1" step="0.01" value="0.25">
+                <div class="range-label"><label for="iou">Box overlap (IoU)</label><output id="iou-value" for="iou">0.45</output></div>
+                <input type="range" id="iou" name="iou" min="0.10" max="0.90" step="0.01" value="0.45">
+              </details>
+            </div>
+            <button class="primary" id="run" type="submit" disabled>Run analysis</button>
+          </fieldset>
+        </form>
+      </aside>
+
+      <section class="inspector" aria-labelledby="inspector-title">
+        <div class="inspector-bar">
+          <h2 id="inspector-title">Image inspector</h2>
+          <div id="view" class="view" role="group" aria-label="Image view" hidden>
+            <button id="original-view" type="button" aria-pressed="false">Original</button>
+            <button id="result-view" type="button" aria-pressed="true">Result</button>
+          </div>
+        </div>
+        <div class="stage">
+          <div id="empty">
+            <div class="viewfinder" aria-hidden="true"><span></span></div>
+            <p class="empty-title">No image selected</p>
+            <p>Add images to see a preview here.</p>
+          </div>
+          <img id="preview" alt="" hidden>
+        </div>
+        <div class="inspector-body">
+          <p id="status" role="status">Analysis results will appear below the preview.</p>
+          <p id="analysis-error" class="notice" role="alert" hidden></p>
+          <div id="predictions" hidden>
+            <div class="section-title">
+              <h3 id="prediction-title">Predictions</h3>
+              <span id="model"></span>
+            </div>
+            <a id="download" class="download" download>Download result image</a>
+            <ul id="prediction-list" aria-label="Predictions"></ul>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
-
-  <script>
-    // ── State ──
-    let selectedFile = null;
-    let task = 'detect';
-    let mode = 'accuracy';
-
-    // ── Elements ──
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('file-input');
-    const previewWrap = document.getElementById('preview-wrap');
-    const previewImg = document.getElementById('preview-img');
-    const previewClear = document.getElementById('preview-clear');
-    const runBtn = document.getElementById('run-btn');
-    const results = document.getElementById('results');
-    const confSlider = document.getElementById('conf-slider');
-    const iouSlider = document.getElementById('iou-slider');
-    const confVal = document.getElementById('conf-val');
-    const iouVal = document.getElementById('iou-val');
-    const yoloParams = document.getElementById('yolo-params');
-
-    // ── File handling ──
-    function setFile(file) {
-      if (!file || !file.type.startsWith('image/')) return;
-      selectedFile = file;
-      const url = URL.createObjectURL(file);
-      previewImg.src = url;
-      dropzone.style.display = 'none';
-      previewWrap.style.display = 'block';
-      runBtn.disabled = false;
-      clearResults();
-    }
-
-    fileInput.addEventListener('change', e => setFile(e.target.files[0]));
-
-    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
-    dropzone.addEventListener('drop', e => {
-      e.preventDefault();
-      dropzone.classList.remove('drag');
-      setFile(e.dataTransfer.files[0]);
-    });
-
-    previewClear.addEventListener('click', () => {
-      selectedFile = null;
-      fileInput.value = '';
-      previewImg.src = '';
-      previewWrap.style.display = 'none';
-      dropzone.style.display = 'block';
-      runBtn.disabled = true;
-      clearResults();
-    });
-
-    // ── Toggle groups ──
-    function bindToggle(groupId, callback) {
-      const group = document.getElementById(groupId);
-      group.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          group.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          callback(btn.dataset.val);
-        });
-      });
-    }
-
-    bindToggle('task-group', val => {
-      task = val;
-      // Hide YOLO params for classify (VGG path ignores them)
-      yoloParams.classList.toggle('hidden', val === 'classify');
-    });
-
-    bindToggle('mode-group', val => { mode = val; });
-
-    // ── Sliders ──
-    confSlider.addEventListener('input', () => confVal.textContent = (confSlider.value / 100).toFixed(2));
-    iouSlider.addEventListener('input', () => iouVal.textContent = (iouSlider.value / 100).toFixed(2));
-
-    // ── Run ──
-    runBtn.addEventListener('click', async () => {
-      if (!selectedFile) return;
-
-      runBtn.disabled = true;
-      runBtn.classList.add('loading');
-      clearResults();
-
-      const fd = new FormData();
-      fd.append('file', selectedFile);
-      fd.append('task', task);
-      fd.append('mode', mode);
-      fd.append('confidence', (confSlider.value / 100).toFixed(2));
-      fd.append('iou', (iouSlider.value / 100).toFixed(2));
-
-      try {
-        const t0 = performance.now();
-        const resp = await fetch('/api/v1/predict', { method: 'POST', body: fd });
-        const roundtrip = Math.round(performance.now() - t0);
-
-        if (!resp.ok) {
-          const err = await resp.json().catch(() => ({ detail: resp.statusText }));
-          showError(err.detail || resp.statusText);
-          return;
-        }
-
-        const data = await resp.json();
-        renderResults(data, roundtrip);
-      } catch (e) {
-        showError(e.message);
-      } finally {
-        runBtn.disabled = false;
-        runBtn.classList.remove('loading');
-      }
-    });
-
-    // ── Render ──
-    function clearResults() {
-      results.innerHTML = '<div class="empty-state" id="empty-state"><div class="icon">🔭</div><p>Upload an image and hit <strong>Run Inference</strong></p></div>';
-    }
-
-    function showError(msg) {
-      results.innerHTML = `<div class="error-box">⚠️ ${escHtml(msg)}</div>`;
-    }
-
-    function renderResults(data, roundtrip) {
-      results.innerHTML = '';
-
-      // Annotated image
-      const imgWrap = document.createElement('div');
-      imgWrap.className = 'result-image-wrap';
-      const img = document.createElement('img');
-      img.src = 'data:image/png;base64,' + data.annotated_image_b64;
-      img.alt = 'Annotated result';
-      imgWrap.appendChild(img);
-      results.appendChild(imgWrap);
-
-      // Meta chips
-      const meta = document.createElement('div');
-      meta.className = 'meta-bar';
-
-      const chips = [
-        ['Task', data.task],
-        ['Model', data.model_used],
-        ['Inference', data.inference_ms + ' ms'],
-        ['Roundtrip', roundtrip + ' ms'],
-      ];
-
-      if (data.task === 'detect' || data.task === 'segment') {
-        chips.push(['Detections', data.num_detections]);
-      }
-
-      chips.forEach(([k, v]) => {
-        const c = document.createElement('div');
-        c.className = 'meta-chip';
-        c.innerHTML = `${escHtml(k)}: <strong>${escHtml(String(v))}</strong>`;
-        meta.appendChild(c);
-      });
-      results.appendChild(meta);
-
-      // Results table
-      if (data.task === 'detect' && data.detections?.length) {
-        renderDetTable(data.detections);
-      } else if (data.task === 'classify' && data.all_classes?.length) {
-        renderClsTable(data.all_classes);
-      } else if (data.task === 'segment' && data.masks?.length) {
-        renderSegTable(data.masks);
-      }
-    }
-
-    function renderDetTable(detections) {
-      const wrap = document.createElement('div');
-      wrap.className = 'det-table';
-      wrap.dataset.task = 'detect';
-
-      wrap.innerHTML = `<div class="det-table-header"><span>Label</span><span>Confidence</span><span>Bounding Box</span></div>`;
-      detections.forEach(d => {
-        const row = document.createElement('div');
-        row.className = 'det-row';
-        row.innerHTML = `
-        <span>${escHtml(d.label)}</span>
-        <span class="conf-bar-wrap">
-          <span class="conf-bar"><span class="conf-bar-fill" style="width:${(d.confidence * 100).toFixed(0)}%"></span></span>
-          <span class="conf-val">${d.confidence.toFixed(2)}</span>
-        </span>
-        <span class="coords">${Math.round(d.x1)},${Math.round(d.y1)} → ${Math.round(d.x2)},${Math.round(d.y2)}</span>`;
-        wrap.appendChild(row);
-      });
-      results.appendChild(wrap);
-    }
-
-    function renderClsTable(classes) {
-      const top10 = classes.slice(0, 10);
-      const wrap = document.createElement('div');
-      wrap.className = 'det-table';
-      wrap.dataset.task = 'classify';
-
-      wrap.innerHTML = `<div class="det-table-header"><span>Class</span><span>Confidence</span></div>`;
-      top10.forEach((c, i) => {
-        const row = document.createElement('div');
-        row.className = 'det-row';
-        row.innerHTML = `
-        <span>${escHtml(c.label)}${i === 0 ? '<span class="top1-badge">TOP 1</span>' : ''}</span>
-        <span class="conf-bar-wrap">
-          <span class="conf-bar"><span class="conf-bar-fill" style="width:${(c.confidence * 100).toFixed(0)}%"></span></span>
-          <span class="conf-val">${c.confidence.toFixed(2)}</span>
-        </span>`;
-        wrap.appendChild(row);
-      });
-      results.appendChild(wrap);
-    }
-
-    function renderSegTable(masks) {
-      const wrap = document.createElement('div');
-      wrap.className = 'det-table';
-      wrap.dataset.task = 'segment';
-
-      wrap.innerHTML = `<div class="det-table-header"><span>Label</span><span>Confidence</span><span>Points</span></div>`;
-      masks.forEach(m => {
-        const row = document.createElement('div');
-        row.className = 'det-row';
-        row.innerHTML = `
-        <span>${escHtml(m.label)}</span>
-        <span class="conf-bar-wrap">
-          <span class="conf-bar"><span class="conf-bar-fill" style="width:${(m.confidence * 100).toFixed(0)}%"></span></span>
-          <span class="conf-val">${m.confidence.toFixed(2)}</span>
-        </span>
-        <span class="coords">${m.points.length} pts</span>`;
-        wrap.appendChild(row);
-      });
-      results.appendChild(wrap);
-    }
-
-    function escHtml(s) {
-      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-  </script>
 </body>
-
 </html>
