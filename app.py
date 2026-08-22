@@ -26,9 +26,9 @@ YOLO_MODELS = {
     "DetB1":      "models/DetB1.pt",
     "DetB2":      "models/DetB2.pt",
     #classification models, denoted by Class in the name
-    "ClassA":    "models/classA.pt",
-    "ClassB1":    "models/classB1.pt",
-    "ClassB2":    "models/classB2.pt",
+    "ClassA":    "models/ClassA.pt",
+    "ClassB1":    "models/ClassB1.pt",
+    "ClassB2":    "models/ClassB2.pt",
    
 }
 
@@ -38,15 +38,15 @@ STATS_FOLDER = "stats"
 
 YOLO_STATS = {
     key: {
-        "results": os.path.join(STATS_FOLDER, f"results{key}.png"),
-        "matrix":  os.path.join(STATS_FOLDER, f"matrix{key}.png"),
+        "results": os.path.join(STATS_FOLDER, f"Results{key}.png"),
+        "matrix":  os.path.join(STATS_FOLDER, f"Matrix{key}.png"),
     }
     for key in YOLO_MODELS
 }
 
 VGG_STATS = {
-    "results":  os.path.join(STATS_FOLDER, "resultsVGG.png"),
-    "matrix":   os.path.join(STATS_FOLDER, "matrixVGG.png"),
+    "results":  os.path.join(STATS_FOLDER, "ResultsVGG.png"),
+    "matrix":   os.path.join(STATS_FOLDER, "MatrixVGG.png"),
 }
 
 VGG_CLASS_NAMES = ["Bird", "Cow", "Deer", "Giraffe", "Pig", "Sheep"]
@@ -82,7 +82,7 @@ def load_vgg(path: str):
     try:
         m = models.vgg11()
         m.classifier[6] = nn.Linear(4096, NUM_CLASSES)
-        m.load_state_dict(torch.load(path, map_location=torch.device("cpu")))
+        m.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
         m.eval()
         return m
     except Exception as e:
@@ -125,6 +125,13 @@ def run_model(model_key: str, image: Image.Image, confidence: float = 0.25, iou:
         results = model.predict(image, conf=confidence, iou=iou)
         elapsed = time.time() - t0
         annotated = cv2.cvtColor(results[0].plot(), cv2.COLOR_BGR2RGB)
+        if results[0].probs is not None:
+            return {
+                "type": "classification",
+                "elapsed": elapsed,
+                "probabilities": results[0].probs.data.tolist(),
+                "names": results[0].names,
+            }
         boxes = results[0].boxes
         return {
             "type": "yolo",
@@ -133,6 +140,16 @@ def run_model(model_key: str, image: Image.Image, confidence: float = 0.25, iou:
             "boxes": boxes,
             "names": model.names,
         }
+
+def show_probabilities(names, probabilities, elapsed):
+    st.metric("Inference time", f"{elapsed * 1000:.0f} ms")
+    for index in sorted(range(len(probabilities)), key=probabilities.__getitem__, reverse=True):
+        label, bar, value = st.columns([2, 5, 1])
+        probability = probabilities[index]
+        label.write(names[index])
+        bar.progress(probability)
+        value.write(f"{probability:.1%}")
+
 
 # ─Sidebar nav 
 with st.sidebar:
@@ -160,10 +177,10 @@ if page == "Home":
         st.markdown("## 🎯 YOLO Detector")
         st.write(
             "Detect and localise multiple objects in a single image. "
-            "Choose from three YOLO models ranging from fast to highly accurate. "
+            ""
             "Returns bounding boxes, class labels, and confidence scores."
         )
-        st.markdown("**Models available:** ClassA, ClassB, ClassC, SegmentA, SegmentB, DetA, DetB")
+        st.markdown("**Models available:** DetA1, DetA2, DetB1, DetB2, ClassA, ClassB1, ClassB2")
 
     with col2:
         st.markdown('Image Classification')
@@ -229,8 +246,8 @@ elif page == "Yolo Models":
                     st.image(image, use_container_width=True)
 
                 with det_col:
-                    st.caption("Detection output")
-                    with st.spinner("Running detection…"):
+                    st.caption("Model output")
+                    with st.spinner("Running model…"):
                         t0 = time.time()
                         results = model.predict(image, conf=confidence, iou=iou)
                         elapsed = time.time() - t0
@@ -242,6 +259,11 @@ elif page == "Yolo Models":
                 st.divider()
 
                 result = results[0]
+                if result.probs is not None:
+                    st.subheader("Class probabilities")
+                    show_probabilities(result.names, result.probs.data.tolist(), elapsed)
+                    st.stop()
+
                 boxes = result.boxes
                 avg_conf = 0.0
                 unique_classes = set()
@@ -439,6 +461,9 @@ elif page == "Compare Models":
 
                 if "error" in res_a:
                     st.error(res_a["error"])
+                elif res_a["type"] == "classification":
+                    st.image(image, use_container_width=True)
+                    show_probabilities(res_a["names"], res_a["probabilities"], res_a["elapsed"])
                 elif res_a["type"] == "yolo":
                     st.image(res_a["annotated"], use_container_width=True)
                     boxes = res_a["boxes"]
@@ -478,6 +503,9 @@ elif page == "Compare Models":
 
                 if "error" in res_b:
                     st.error(res_b["error"])
+                elif res_b["type"] == "classification":
+                    st.image(image, use_container_width=True)
+                    show_probabilities(res_b["names"], res_b["probabilities"], res_b["elapsed"])
                 elif res_b["type"] == "yolo":
                     st.image(res_b["annotated"], use_container_width=True)
                     boxes = res_b["boxes"]
