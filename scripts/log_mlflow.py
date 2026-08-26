@@ -24,7 +24,7 @@ from api.config import settings  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Training run registry
-# Metrics and params extracted manually from NotebookA.ipynb / NotebookB.ipynb
+# Metrics and params extracted manually from the notebooks/ experiment notebooks
 # ---------------------------------------------------------------------------
 MODEL_RUNS = [
     {
@@ -34,7 +34,7 @@ MODEL_RUNS = [
             "architecture": "YOLOv8s",
             "dataset": "Animal-Recognition-1",
             "num_classes": 8,
-            "classes": "Cat,Cow,Deer,Dog,Elephant,Giraffe,Pig,Sheep",
+            "classes": "Cat,Cow,Deer,Dog,Elephant,Giraffle,Pig,Sheep",
             "img_size": 512,
             "epochs": 60,
             "batch_size": 32,
@@ -52,11 +52,12 @@ MODEL_RUNS = [
     },
     {
         "run_name": "DetA2",
-        "task": "object_detection",
+        "task": "segmentation",
         "params": {
             "architecture": "YOLOv8",
             "dataset": "Animal-Recognition-1",
-            "num_classes": 8,
+            "num_classes": 1,
+            "classes": "Animal",
             "img_size": 512,
         },
         "metrics": {},
@@ -85,11 +86,12 @@ MODEL_RUNS = [
     },
     {
         "run_name": "DetB2",
-        "task": "object_detection",
+        "task": "segmentation",
         "params": {
             "architecture": "YOLOv8",
             "dataset": "Animal-Recognition-2",
-            "num_classes": 8,
+            "num_classes": 3,
+            "classes": "Cat,Frog,Parrot",
             "img_size": 640,
         },
         "metrics": {},
@@ -124,8 +126,8 @@ MODEL_RUNS = [
         "params": {
             "architecture": "YOLO11n-cls",
             "dataset": "animalYolo",
-            "num_classes": 6,
-            "classes": "Bird,Cow,Deer,Giraffe,Pig,Sheep",
+            "num_classes": 10,
+            "classes": "Bear,Cat,Cow,Dog,Gorilla,Leopard,Lion,Rabbit,Sheep,Tiger",
             "img_size": 640,
             "epochs": 100,
         },
@@ -142,8 +144,8 @@ MODEL_RUNS = [
         "params": {
             "architecture": "YOLO26n-cls",
             "dataset": "animalYolo",
-            "num_classes": 6,
-            "classes": "Bird,Cow,Deer,Giraffe,Pig,Sheep",
+            "num_classes": 10,
+            "classes": "Bear,Cat,Cow,Dog,Gorilla,Leopard,Lion,Rabbit,Sheep,Tiger",
             "img_size": 640,
         },
         "metrics": {},
@@ -188,7 +190,9 @@ MODEL_RUNS = [
         "params": {
             "architecture": "YOLOv8n-seg",
             "dataset": "animals-segmentation-and-detection",
-            "num_classes": 8,
+            "num_classes": 3,
+            "classes": "Cat,Frog,Parrot",
+            "checkpoint_alias_of": "DetB2",
             "img_size": 416,
             "epochs": 160,
             "batch_size": 16,
@@ -197,8 +201,8 @@ MODEL_RUNS = [
         "metrics": {},
         "weights": "models/SegmentA.pt",
         "stats": {
-            "results": "stats/ResultsDetA1.png",   # closest available stat image
-            "confusion_matrix": "stats/MatrixDetA1.png",
+            "results": "stats/ResultsDetB2.png",
+            "confusion_matrix": "stats/MatrixDetB2.png",
         },
     },
 ]
@@ -218,10 +222,10 @@ def log_all(tracking_uri: str, experiment_name: str) -> None:
                 mlflow.log_metric(key, value)
 
             weights_path = Path(entry["weights"])
-            if weights_path.exists():
+            if weights_path.is_file() and weights_path.stat().st_size > 1024:
                 mlflow.log_artifact(str(weights_path), artifact_path="weights")
             else:
-                print(f"  [WARN] weights not found: {weights_path}")
+                print(f"  [WARN] checkpoint missing or not downloaded: {weights_path}")
 
             for name, path_str in entry["stats"].items():
                 p = Path(path_str)
