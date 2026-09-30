@@ -1,167 +1,117 @@
 # VisionAI
 
-Multi-task animal recognition system with production-grade FastAPI serving, Docker deployment, and MLflow experiment tracking.
+VisionAI detects animals, classifies images, and segments animal instances. Open the FastAPI workspace to upload and analyze up to eight images with a shared task and model. The repository also contains the original Streamlit interface, training notebooks, and an MLflow logging script.
 
-**Tasks:** Object detection · Image classification · Instance segmentation  
-**Classes:** Bird, Cat, Cow, Deer, Dog, Elephant, Giraffe, Pig, Sheep (8 for YOLO, 6 for VGG11)  
-**Hardware used for training:** NVIDIA RTX 4050 Laptop GPU (6 GB VRAM)
+## Screenshots
 
----
+### Batch Detection (`DetA1` — Accuracy mode)
+![VisionAI Detection Workbench — Cow](docs/screenshots/workbench-detect-cow.png)
 
-## Problem Statement
+![VisionAI Detection Workbench — Batch Queue (Sheep)](docs/screenshots/workbench-detect-batch.png)
 
-Given an image containing one or more animals, the system must detect, classify and segment.
+### Image Classification (`VGG11` — Accuracy mode)
+![VisionAI Classification Workbench — VGG11](docs/screenshots/workbench-classify-vgg11.png)
 
----
+## Start the workspace
 
-## Model Performance
+Install [Git LFS](https://git-lfs.com/), then run these commands from the repository root. They assume a working Docker engine with Compose.
 
-| Model | Task | Architecture | Val Metric | Size |
-|-------|------|--------------|------------|------|
-| DetA1 | Detection | YOLOv8s | mAP50 = 0.814 | 22 MB |
-| DetB1 | Detection | YOLOv12n | — | 5.3 MB |
-| ClassB1 | Classification | YOLO11n-cls | — | 3.1 MB |
-| VGG11 | Classification | VGG11 | val_acc = 78.38% | 492 MB |
-| SegmentA | Segmentation | YOLOv8n-seg | — | 6.5 MB |
-
-VGG11 training details: 60 epochs, Adam (lr=1e-4, weight_decay=1e-4), ReduceLROnPlateau scheduler, 16 batch size, 224×224 input. Best validation accuracy at epoch 15.
-
----
-
-## Project Structure
-
-```
-VisionAI/
-├── api/
-│   ├── main.py               # FastAPI app factory + lifespan
-│   ├── config.py             # pydantic_settings config
-│   ├── dependencies.py       # model resolver, rate limiter
-│   ├── schemas/
-│   │   ├── requests.py       # Task / Mode enums, form params
-│   │   └── responses.py      # typed response models
-│   ├── services/
-│   │   ├── loader.py         # ModelRegistry + load_all_models()
-│   │   ├── inference.py      # run_detection/classification/segmentation
-│   │   └── image_utils.py    # decode_upload, pil/numpy → base64
-│   └── routes/
-│       ├── health.py         # GET /health
-│       └── inference.py      # POST /api/v1/predict
-├── scripts/
-│   └── log_mlflow.py         # retroactive MLflow logging
-├── models/                   # trained weights 
-├── stats/                    # training curves and confusion matrices
-├── app.py                    # original Streamlit interface 
-├── Dockerfile
-├── docker-compose.yml
-├── .env.example
-├── requirements.txt
-└── DECISIONS.md              # architectural decisions log
+```sh
+git lfs install
+git lfs pull
+docker compose up --build
 ```
 
----
+| Service | Address |
+| --- | --- |
+| VisionAI workspace | [localhost:8000](http://localhost:8000/) |
+| Interactive API docs | [localhost:8000/docs](http://localhost:8000/docs) |
+| API health | [localhost:8000/health](http://localhost:8000/health) |
+| MLflow | [localhost:5000](http://localhost:5000/) |
 
-## Running with Docker
+Compose mounts `models/` read-only. Check that it contains actual checkpoint files after the Git LFS download. If `vgg11.pt` is missing or still an LFS pointer, the server starts with the four YOLO models and reports `cls_accuracy` in `models_unavailable` at `/health`. Classification in Accuracy mode returns HTTP 503 until the checkpoint is installed and the API is restarted. Use Speed mode for classification while the checkpoint is unavailable. A missing required YOLO checkpoint stops startup.
 
-```bash
-# 1. Copy environment config
-cp .env.example .env
+### Run directly with Python
 
-# 2. Build and start all services (FastAPI + MLflow + Streamlit)
-docker-compose up --build
+Python 3.11 is used by the Docker image. From the repository root, activate a virtual environment and install the API dependencies.
 
-# Services:
-#   FastAPI:   http://localhost:8000
-#   Swagger:   http://localhost:8000/docs
-#   MLflow:    http://localhost:5000
-#   Streamlit: http://localhost:8501
+```sh
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-api.txt
+python -m uvicorn main:app --reload
 ```
 
----
+Defaults work without a `.env` file, running inference on CPU (`DEVICE=cpu`). Use `.env.example` as a template for local overrides. Set `DET_SPEED_MODEL=DetB1.pt` if an older `.env` points to `DetA2.pt`, which is a segmentation model.
 
-## API Usage
+## Models
 
-### Health check
-```bash
-curl http://localhost:8000/health
-```
-```json
-{"status": "ok", "models_loaded": true}
-```
+| Task | Mode | Default checkpoint | Labels |
+| --- | --- | --- | --- |
+| Detect | Accuracy | `DetA1.pt` | Eight detection classes |
+| Detect | Speed | `DetB1.pt` | Eight detection classes |
+| Classify | Accuracy | `vgg11.pt` | Bird, Cow, Deer, Giraffe, Pig, Sheep |
+| Classify | Speed | `ClassB1.pt` | Bear, Cat, Cow, Dog, Gorilla, Leopard, Lion, Rabbit, Sheep, Tiger |
+| Segment | Either | `SegmentA.pt` | Cat, Frog, Parrot |
 
-### Detection — accuracy mode (DetA1, mAP50=0.814)
-```bash
+The detection checkpoints label Cat, Cow, Deer, Dog, Elephant, Giraffe (stored as `Giraffle`), Pig, and Sheep. The original project reports validation mAP50 of 0.814 for DetA1 and validation accuracy of 78.38% for VGG11. These metrics measure different tasks.
+
+## Inference API
+
+Both endpoints accept multipart form data with `task` (`detect`, `classify`, or `segment`) and `mode` (`speed` or `accuracy`). The defaults are `detect` and `accuracy`. Optional detection and segmentation fields are `confidence` (0–1, default 0.25) and `iou` (0–1, default 0.45).
+
+Upload JPEG, PNG, WebP, or BMP images. Each image may be up to 8 MiB and 4 million pixels. The batch endpoint accepts 1–8 images, uses the same settings for the entire batch, and rejects an invalid batch before running its predictions.
+
+### Single image
+
+```sh
 curl -X POST http://localhost:8000/api/v1/predict \
   -F "file=@cow.jpg" \
   -F "task=detect" \
   -F "mode=accuracy"
 ```
-```json
-{
-  "task": "detect",
-  "model_used": "DetA1",
-  "inference_ms": 312.4,
-  "num_detections": 2,
-  "detections": [
-    {"label": "Cow", "confidence": 0.91, "x1": 45.2, "y1": 112.8, "x2": 380.1, "y2": 490.3}
-  ],
-  "annotated_image_b64": "iVBORw0KGgo..."
-}
-```
 
-### Classification — accuracy mode (VGG11, val_acc=78.38%)
-```bash
-curl -X POST http://localhost:8000/api/v1/predict \
-  -F "file=@deer.jpg" \
-  -F "task=classify" \
-  -F "mode=accuracy"
-```
+The response includes the model name, inference time, task-specific predictions, and a base64 PNG. Detection includes bounding boxes in pixel coordinates. Classification includes ranked classes and returns a PNG of the input. Segmentation includes mask polygons.
 
-### Segmentation
-```bash
-curl -X POST http://localhost:8000/api/v1/predict \
-  -F "file=@animals.jpg" \
-  -F "task=segment" \
-  -F "confidence=0.3"
-```
+### Batch of images
 
-### Speed mode (lower latency, smaller model)
-```bash
-curl -X POST http://localhost:8000/api/v1/predict \
-  -F "file=@image.jpg" \
+```sh
+curl -X POST http://localhost:8000/api/v1/predict/batch \
+  -F "files=@cow.jpg" \
+  -F "files=@sheep.png" \
   -F "task=detect" \
-  -F "mode=speed"     # routes to DetB1 instead of DetA1
+  -F "mode=speed"
 ```
 
-Full interactive docs at `http://localhost:8000/docs`.
+The response contains total model time in `inference_ms` for the batch and a `results` array in upload order. Each item contains `filename` and a `prediction` with the same fields as the single-image response. Each result stays associated with its upload position even if filenames repeat. Each prediction reports the average model time per image in the batch. Use `curl.exe` on Windows PowerShell and enter each command on one line.
 
----
+## Training and experiment tracking
 
-## Experiment Tracking (MLflow)
+- `notebooks/detection_and_vgg11_classification.ipynb` and `notebooks/yolo_detection_classification_segmentation.ipynb` contain the original training experiments. Update their machine-specific dataset paths before rerunning them.
+- `configs/animal_detection_dataset.yaml` defines the 8-class Roboflow animal detection dataset schema.
+- `stats/` holds the saved training plots and confusion matrices.
+- `app.py` is the original Streamlit app. Install `requirements.txt` in a separate environment and run `python -m streamlit run app.py`.
+- From the repository root, run `python -m scripts.log_mlflow` to create retrospective MLflow runs. The script uses `./mlruns` by default. Set `MLFLOW_TRACKING_URI=http://localhost:5000` for the Compose tracking server. Each execution creates new runs.
 
-Log all trained model runs retroactively:
-```bash
-python scripts/log_mlflow.py
+## Tests & CI/CD
+
+From the API environment, run the regression tests. They verify upload validation, result order, the single-image contract, health reporting, and that each batch calls the model once.
+
+```sh
+python -m pip install httpx
+python -m unittest discover -s tests -v
 ```
 
-Then open `http://localhost:5000` to compare models across tasks. Each run includes the model weights, training curves, and confusion matrix as artifacts.
+GitHub Actions (`.github/workflows/ci.yml`) runs syntax checks, the unit test suite, and a Docker build on pull requests and pushes to `main`. Pushes to `main` also publish the container image to GitHub Container Registry (`ghcr.io`).
 
----
+## Project layout
 
-## Design Decisions
-
-See [DECISIONS.md](DECISIONS.md) for the full reasoning behind every architectural choice: why FastAPI over Flask, why lifespan over per-request loading, why volume mount over COPY, why slowapi for rate limiting, and more.
-
----
-
-## What I Would Improve Next
-
-1. **ProcessPoolExecutor for true inference parallelism** — `run_in_executor` with the default `ThreadPoolExecutor` shares one Python process. True parallel inference across cores requires `ProcessPoolExecutor` + model serialisation (or separate worker processes).
-
-2. **ONNX export for faster CPU inference** — VGG11 at 492 MB on CPU is the bottleneck. Exporting to ONNX and running via `onnxruntime` typically gives 2–3× latency improvement on CPU with no accuracy loss.
-
-3. **Pull model weights from MLflow at container startup** — instead of volume mounting, the container could download the registered model version from MLflow on startup. This separates model versioning from deployment configuration.
-
-4. **Input validation on image dimensions** — very large images (e.g., 8K) could cause OOM on inference. Adding a max-dimension check with automatic resize before inference would harden the API.
-
-5. **Structured logging with request IDs** — each `/predict` call should log task, model, inference_ms, and a request UUID so latency regressions can be traced.
-6. ** Better models ** - The models here can be better ngl
+| Path | Contents |
+| --- | --- |
+| `main.py` | FastAPI app and model startup |
+| `api/` | API routes, schemas, model loading, and inference |
+| `static/` | Browser workspace |
+| `models/` | Git LFS checkpoints |
+| `configs/` | YOLO dataset configuration |
+| `notebooks/` | Original training and evaluation notebooks |
+| `docs/screenshots/` | Live workbench UI screenshots |
+| `scripts/log_mlflow.py` | Experiment logging |
+| `.github/workflows/ci.yml` | Automated tests and Docker CI/CD |
