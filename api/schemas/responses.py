@@ -43,7 +43,8 @@ class ClassificationResponse(BaseModel):
     top_label: str
     top_confidence: float
     all_classes: list[ClassificationResult]
-    annotated_image_b64: str  # original image re-encoded; no overlay for classification
+    annotated_image_b64: str  # Grad-CAM overlay for PyTorch VGG11, or input PNG
+    gradcam_applied: bool = False
 
 
 class SegmentationResponse(BaseModel):
@@ -77,3 +78,27 @@ class HealthResponse(BaseModel):
     status: str
     models_loaded: bool
     models_unavailable: list[str] = Field(default_factory=list)
+
+
+class ModelInfo(BaseModel):
+    key: str
+    name: str
+    task: str
+    mode: str
+    checkpoint: str
+    loaded: bool
+    runtime: str
+    labels: list[str] = Field(default_factory=list)
+
+
+class ModelsResponse(BaseModel):
+    device: str
+    models: list[ModelInfo]
+
+
+class CompareResponse(BaseModel):
+    task: Literal["detect", "classify"]
+    filename: str
+    speed: Prediction
+    accuracy: Prediction | None = None
+    accuracy_unavailable_reason: str | None = None
