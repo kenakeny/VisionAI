@@ -15,8 +15,15 @@ from api.schemas.responses import (
     Prediction,
     SegmentationResponse,
 )
+from api.services.gradcam import generate_gradcam_overlays
 from api.services.image_utils import numpy_bgr_to_base64, pil_to_base64
 from api.services.loader import VGG_CLASS_NAMES
+
+LABEL_ALIASES = {"Giraffle": "Giraffe"}
+
+
+def normalize_label(label: str) -> str:
+    return LABEL_ALIASES.get(label, label)
 
 # Identical to app.py — ImageNet normalisation for VGG11.
 VGG_TRANSFORM = transforms.Compose([
@@ -37,14 +44,24 @@ def run_batch(
 ) -> tuple[float, list[Prediction]]:
     start = time.perf_counter()
     if model_key == "cls_accuracy":
-        with torch.inference_mode():
-            inputs = torch.stack([VGG_TRANSFORM(image) for image in images])
-            values = model(inputs).softmax(dim=1).tolist()
+        inputs = torch.stack([VGG_TRANSFORM(image) for image in images])
+        gradcam_result = generate_gradcam_overlays(model, inputs, images)
+        if gradcam_result is not None:
+            values, overlays = gradcam_result
+            gradcam_applied = True
+        else:
+            with torch.inference_mode():
+                values = model(inputs).softmax(dim=1).tolist()
+            overlays = images
+            gradcam_applied = False
         elapsed = (time.perf_counter() - start) * 1000
         per_image = elapsed / len(images)
         predictions = [
-            _classification(image, VGG_CLASS_NAMES, probabilities, model_name, per_image)
-            for image, probabilities in zip(images, values, strict=True)
+            _classification(
+                overlay, VGG_CLASS_NAMES, probabilities, model_name, per_image,
+                gradcam_applied=gradcam_applied,
+            )
+            for overlay, probabilities in zip(overlays, values, strict=True)
         ]
         return round(elapsed, 2), predictions
 
@@ -68,10 +85,12 @@ def run_batch(
     return round(elapsed, 2), predictions
 
 
-def _classification(image, names, probabilities, model_name, elapsed_ms) -> ClassificationResponse:
+def _classification(
+    image, names, probabilities, model_name, elapsed_ms, *, gradcam_applied: bool = False
+) -> ClassificationResponse:
     indices = sorted(range(len(probabilities)), key=probabilities.__getitem__, reverse=True)
     classes = [
-        ClassificationResult(label=names[i], confidence=round(probabilities[i], 4))
+        ClassificationResult(label=normalize_label(names[i]), confidence=round(probabilities[i], 4))
         for i in indices
     ]
     return ClassificationResponse(
@@ -82,6 +101,7 @@ def _classification(image, names, probabilities, model_name, elapsed_ms) -> Clas
         top_confidence=classes[0].confidence,
         all_classes=classes,
         annotated_image_b64=pil_to_base64(image),
+        gradcam_applied=gradcam_applied,
     )
 
 
@@ -95,7 +115,7 @@ def _detection(result, model_name, elapsed_ms) -> DetectionResponse:
         ):
             x1, y1, x2, y2 = (round(value, 2) for value in coords)
             detections.append(BoundingBox(
-                label=result.names[int(cls_id)], confidence=round(confidence, 4),
+                label=normalize_label(result.names[int(cls_id)]), confidence=round(confidence, 4),
                 x1=x1, y1=y1, x2=x2, y2=y2,
             ))
     return DetectionResponse(
@@ -115,7 +135,7 @@ def _segmentation(result, model_name, elapsed_ms) -> SegmentationResponse:
             result.masks.xy, result.boxes.cls.tolist(), result.boxes.conf.tolist()
         ):
             masks.append(MaskPolygon(
-                label=result.names[int(cls_id)], confidence=round(confidence, 4),
+                label=normalize_label(result.names[int(cls_id)]), confidence=round(confidence, 4),
                 points=[[round(float(x), 2), round(float(y), 2)] for x, y in polygon],
             ))
     return SegmentationResponse(
