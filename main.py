@@ -8,7 +8,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from api.dependencies import limiter
-from api.routes import health, inference
+from api.routes import health, inference, metrics, models
 from api.services.loader import load_all_models
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -32,6 +32,8 @@ def create_app() -> FastAPI:
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(health.router, tags=["Health"])
+    app.include_router(metrics.router, tags=["Observability"])
+    app.include_router(models.router, prefix="/api/v1", tags=["Models"])
     app.include_router(inference.router, prefix="/api/v1", tags=["Inference"])
 
     @app.get("/", response_class=FileResponse, include_in_schema=False)
