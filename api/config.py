@@ -15,12 +15,14 @@ class Settings(BaseSettings):
     det_accuracy_model: str = "DetA1.pt"
     cls_speed_model: str = "ClassB1.pt"
     cls_accuracy_model: str = "vgg11.pt"
+    cls_accuracy_onnx_model: str = "vgg11.int8.onnx"
     segment_model: str = "SegmentA.pt"
 
     # YOLO inference defaults
     yolo_conf: float = 0.25
     yolo_iou: float = 0.45
     device: str = "cpu"
+    use_onnx: bool = False
 
     # Rate limiting (requests per minute per IP)
     rate_limit_per_minute: int = 30

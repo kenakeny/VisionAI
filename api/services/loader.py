@@ -15,12 +15,28 @@ NUM_CLASSES = len(VGG_CLASS_NAMES)
 _LFS_HEADER = b"version https://git-lfs.github.com/spec/v1"
 
 
+class OnnxVggRunner:
+    """Thin callable wrapper around an ONNX Runtime VGG11 session."""
+
+    is_onnx = True
+
+    def __init__(self, path: Path) -> None:
+        import onnxruntime as ort
+
+        self._session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        self._input_name = self._session.get_inputs()[0].name
+
+    def __call__(self, inputs: torch.Tensor) -> torch.Tensor:
+        outputs = self._session.run(None, {self._input_name: inputs.detach().cpu().numpy()})
+        return torch.from_numpy(outputs[0])
+
+
 @dataclass
 class ModelRegistry:
     det_speed: YOLO
     det_accuracy: YOLO
     cls_speed: YOLO
-    cls_accuracy: nn.Module | None
+    cls_accuracy: nn.Module | OnnxVggRunner | None
     segment: YOLO
 
 
@@ -40,7 +56,18 @@ def _load_yolo(path: Path, expected_task: str) -> YOLO:
     return model
 
 
-def _load_vgg(path: Path) -> nn.Module | None:
+def _load_vgg(path: Path) -> nn.Module | OnnxVggRunner | None:
+    if settings.use_onnx:
+        onnx_path = path.parent / settings.cls_accuracy_onnx_model
+        if weights_available(onnx_path):
+            try:
+                logger.info("Loading ONNX VGG11 runtime from %s", onnx_path)
+                return OnnxVggRunner(onnx_path)
+            except Exception as exc:
+                logger.warning("ONNX load failed (%s); falling back to PyTorch weights.", exc)
+        else:
+            logger.warning("USE_ONNX=true but %s not found; falling back to PyTorch weights.", onnx_path)
+
     if not weights_available(path):
         logger.warning("VGG11 weights unavailable at %s. Accuracy classification is disabled.", path)
         return None
