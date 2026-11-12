@@ -21,6 +21,8 @@
       <a class="brand" href="/"><img width="34" height="34" src="/static/favicon.svg" alt="">VisionAI</a>
       <nav aria-label="Developer resources">
         <a href="/docs">API docs</a>
+        <a href="/api/v1/models">Models</a>
+        <a href="/metrics">Metrics</a>
         <a href="/health">Health</a>
       </nav>
     </div>
@@ -44,6 +46,16 @@
               <input type="file" id="images" multiple accept="image/jpeg,image/png,image/webp,image/bmp,.jpg,.jpeg,.png,.webp,.bmp" aria-describedby="upload-limits">
               <label for="images"><strong>Choose images</strong><span>or drop them here</span></label>
             </div>
+            <div class="upload-actions">
+              <button id="camera-open" class="secondary" type="button">Capture from camera</button>
+            </div>
+            <div id="camera-panel" class="camera-panel" hidden>
+              <video id="camera-stream" autoplay playsinline muted></video>
+              <div class="camera-controls">
+                <button id="camera-capture" class="secondary" type="button">Take snapshot</button>
+                <button id="camera-close" class="ghost" type="button">Close</button>
+              </div>
+            </div>
             <p id="upload-limits" class="hint">JPG, PNG, WEBP or BMP · 8 MiB and 4 MP per image</p>
             <ul id="queue" aria-label="Queued images" hidden></ul>
             <p id="upload-error" class="notice" role="alert" hidden></p>
@@ -57,6 +69,12 @@
                 <option value="segment">Segmentation</option>
               </select>
               <p id="task-hint" class="hint">Locate animals with bounding boxes.</p>
+              <div id="compare-field" class="toggle-row">
+                <label class="checkbox-label" for="compare-toggle">
+                  <input type="checkbox" id="compare-toggle" name="compare">
+                  <span>Compare Speed vs. Accuracy</span>
+                </label>
+              </div>
               <div id="mode-field">
                 <label for="mode">Model mode</label>
                 <select id="mode" name="mode" aria-describedby="mode-hint">
@@ -65,6 +83,7 @@
                 </select>
                 <p id="mode-hint" class="hint" hidden></p>
               </div>
+              <p id="model-labels" class="hint" hidden></p>
               <details id="thresholds">
                 <summary>Prediction thresholds</summary>
                 <div class="range-label"><label for="confidence">Confidence</label><output id="confidence-value" for="confidence">0.25</output></div>
@@ -95,8 +114,16 @@
           <img id="preview" alt="" hidden>
         </div>
         <div class="inspector-body">
+          <div id="batch-summary" class="batch-summary" hidden>
+            <p id="batch-summary-text"></p>
+            <div class="export-actions">
+              <button id="export-json" class="secondary" type="button">Export JSON</button>
+              <button id="export-csv" class="secondary" type="button">Export CSV</button>
+            </div>
+          </div>
           <p id="status" role="status">Analysis results will appear below the preview.</p>
           <p id="analysis-error" class="notice" role="alert" hidden></p>
+          <div id="compare-results" class="compare-grid" hidden></div>
           <div id="predictions" hidden>
             <div class="section-title">
               <h3 id="prediction-title">Predictions</h3>
